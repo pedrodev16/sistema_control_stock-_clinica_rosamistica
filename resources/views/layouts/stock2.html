@@ -1,0 +1,1004 @@
+<!DOCTYPE html>
+<html lang="es" class="h-full">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <base target="_self">
+    <title>Control de Stock Avanzado</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@preline/preline@2.0.0/dist/preline.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        primary: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            600: '#0284c7',
+                            700: '#0369a1',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        [x-cloak] {
+            display: none !important;
+        }
+
+        .progress-bar {
+            transition: width 0.5s ease-in-out;
+        }
+
+        .fade-in {
+            animation: fadeIn 0.3s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+    </style>
+</head>
+
+<body class="dark:bg-gray-900 dark:text-gray-100 bg-gray-50 text-gray-800 min-h-full">
+    <div class="flex h-full" x-data="{ sidebarOpen: window.innerWidth >= 1024, mobileSidebarOpen: false }">
+        <!-- Sidebar -->
+        <aside
+            class="fixed lg:static inset-y-0 left-0 z-50 w-64 bg-white dark:bg-gray-800 shadow-lg lg:shadow-none transform transition-transform duration-300 ease-in-out"
+            :class="{ '-translate-x-full': !sidebarOpen && !mobileSidebarOpen, 'translate-x-0': mobileSidebarOpen || sidebarOpen }"
+            @click.away="mobileSidebarOpen = false">
+            <div class="flex items-center justify-between p-4 border-b dark:border-gray-700">
+                <div class="flex items-center space-x-2">
+                    <i class="fas fa-boxes text-primary-600 dark:text-primary-400 text-xl"></i>
+                    <span class="font-bold text-lg">StockMaster</span>
+                </div>
+                <button @click="mobileSidebarOpen = false"
+                    class="lg:hidden text-gray-500 hover:text-gray-700 dark:hover:text-gray-300">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <nav class="p-4">
+                <ul class="space-y-2">
+                    <li>
+                        <a href="#"
+                            class="flex items-center p-2 rounded-lg bg-primary-50 dark:bg-gray-700 text-primary-600 dark:text-primary-400 font-medium">
+                            <i class="fas fa-tachometer-alt mr-3"></i>
+                            <span>Dashboard</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" class="flex items-center p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700">
+                            <i class="fas fa-boxes mr-3"></i>
+                            <span>Productos</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" class="flex items-center p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700">
+                            <i class="fas fa-truck mr-3"></i>
+                            <span>Proveedores</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" class="flex items-center p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700">
+                            <i class="fas fa-file-invoice-dollar mr-3"></i>
+                            <span>Compras</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" class="flex items-center p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700">
+                            <i class="fas fa-chart-line mr-3"></i>
+                            <span>Reportes</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" class="flex items-center p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700">
+                            <i class="fas fa-cog mr-3"></i>
+                            <span>Ajustes</span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <div class="flex-1 flex flex-col overflow-hidden">
+            <!-- Header -->
+            <header class="bg-white dark:bg-gray-800 shadow-sm z-40">
+                <div class="flex items-center justify-between px-6 py-4">
+                    <div class="flex items-center">
+                        <button @click="mobileSidebarOpen = !mobileSidebarOpen"
+                            class="lg:hidden text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 mr-4">
+                            <i class="fas fa-bars"></i>
+                        </button>
+                        <h1 class="text-xl font-semibold">Control de Stock</h1>
+                    </div>
+                    <div class="flex items-center space-x-4">
+                        <button id="theme-toggle" class="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700">
+                            <i class="fas fa-moon dark:hidden"></i>
+                            <i class="fas fa-sun hidden dark:block"></i>
+                        </button>
+                        <div class="relative">
+                            <button class="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700 relative">
+                                <i class="fas fa-bell"></i>
+                                <span class="absolute top-0 right-0 h-2 w-2 rounded-full bg-red-500"></span>
+                            </button>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <div
+                                class="h-8 w-8 rounded-full bg-primary-600 flex items-center justify-center text-white">
+                                <span>AD</span>
+                            </div>
+                            <span class="hidden md:inline">Admin</span>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Main Content Area -->
+            <main class="flex-1 overflow-y-auto p-6">
+                <!-- Stats Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
+                    <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-gray-500 dark:text-gray-400">Productos Totales</p>
+                                <h3 class="text-2xl font-bold">1,248</h3>
+                            </div>
+                            <div
+                                class="p-3 rounded-full bg-primary-50 dark:bg-gray-700 text-primary-600 dark:text-primary-400">
+                                <i class="fas fa-box-open text-xl"></i>
+                            </div>
+                        </div>
+                        <div class="mt-4">
+                            <div class="flex items-center justify-between text-sm">
+                                <span class="text-gray-500 dark:text-gray-400">+12% desde ayer</span>
+                                <span class="text-green-500"><i class="fas fa-arrow-up mr-1"></i> 12%</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-gray-500 dark:text-gray-400">Stock Bajo</p>
+                                <h3 class="text-2xl font-bold">47</h3>
+                            </div>
+                            <div
+                                class="p-3 rounded-full bg-yellow-50 dark:bg-gray-700 text-yellow-600 dark:text-yellow-400">
+                                <i class="fas fa-exclamation-triangle text-xl"></i>
+                            </div>
+                        </div>
+                        <div class="mt-4">
+                            <div class="flex items-center justify-between text-sm">
+                                <span class="text-gray-500 dark:text-gray-400">+5 desde ayer</span>
+                                <span class="text-red-500"><i class="fas fa-arrow-up mr-1"></i> 12%</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-gray-500 dark:text-gray-400">Valor Total</p>
+                                <h3 class="text-2xl font-bold">$284,759</h3>
+                            </div>
+                            <div
+                                class="p-3 rounded-full bg-green-50 dark:bg-gray-700 text-green-600 dark:text-green-400">
+                                <i class="fas fa-dollar-sign text-xl"></i>
+                            </div>
+                        </div>
+                        <div class="mt-4">
+                            <div class="flex items-center justify-between text-sm">
+                                <span class="text-gray-500 dark:text-gray-400">+3.2% desde ayer</span>
+                                <span class="text-green-500"><i class="fas fa-arrow-up mr-1"></i> 3.2%</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-gray-500 dark:text-gray-400">Categorías</p>
+                                <h3 class="text-2xl font-bold">24</h3>
+                            </div>
+                            <div
+                                class="p-3 rounded-full bg-purple-50 dark:bg-gray-700 text-purple-600 dark:text-purple-400">
+                                <i class="fas fa-tags text-xl"></i>
+                            </div>
+                        </div>
+                        <div class="mt-4">
+                            <div class="flex items-center justify-between text-sm">
+                                <span class="text-gray-500 dark:text-gray-400">+2 este mes</span>
+                                <span class="text-green-500"><i class="fas fa-arrow-up mr-1"></i> 9%</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Main Grid -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- Product Table -->
+                    <div class="lg:col-span-2 bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
+                        <div class="px-6 py-4 border-b dark:border-gray-700 flex items-center justify-between">
+                            <h2 class="font-semibold text-lg">Productos en Stock</h2>
+                            <div class="flex space-x-2">
+                                <div class="relative">
+                                    <input type="text" placeholder="Buscar..."
+                                        class="pl-8 pr-4 py-2 border dark:border-gray-700 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-700">
+                                    <i class="fas fa-search absolute left-3 top-3 text-gray-400"></i>
+                                </div>
+                                <button
+                                    class="flex items-center space-x-1 bg-primary-600 hover:bg-primary-700 text-white px-3 py-2 rounded-lg text-sm transition-colors"
+                                    onclick="window.HSOverlay.open('#add-product-modal')">
+                                    <i class="fas fa-plus"></i>
+                                    <span>Agregar</span>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+                                <thead class="bg-gray-50 dark:bg-gray-700">
+                                    <tr>
+                                        <th scope="col"
+                                            class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                                            Producto</th>
+                                        <th scope="col"
+                                            class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                                            Categoría</th>
+                                        <th scope="col"
+                                            class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                                            Stock</th>
+                                        <th scope="col"
+                                            class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                                            Estado</th>
+                                        <th scope="col"
+                                            class="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                                            Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="product-table-body"
+                                    class="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
+                                    <!-- Products will be inserted here by JavaScript -->
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="px-6 py-4 border-t dark:border-gray-700 flex items-center justify-between">
+                            <div class="text-sm text-gray-500 dark:text-gray-400">
+                                Mostrando <span class="font-medium">1</span> a <span class="font-medium">10</span> de
+                                <span class="font-medium">1248</span> resultados
+                            </div>
+                            <div class="flex space-x-2">
+                                <button
+                                    class="px-3 py-1 border dark:border-gray-700 rounded-lg text-sm disabled:opacity-50"
+                                    disabled>
+                                    <i class="fas fa-chevron-left"></i>
+                                </button>
+                                <button
+                                    class="px-3 py-1 border dark:border-gray-700 rounded-lg text-sm bg-primary-600 text-white">
+                                    1
+                                </button>
+                                <button
+                                    class="px-3 py-1 border dark:border-gray-700 rounded-lg text-sm hover:bg-gray-100 dark:hover:bg-gray-700">
+                                    2
+                                </button>
+                                <button
+                                    class="px-3 py-1 border dark:border-gray-700 rounded-lg text-sm hover:bg-gray-100 dark:hover:bg-gray-700">
+                                    3
+                                </button>
+                                <button class="px-3 py-1 border dark:border-gray-700 rounded-lg text-sm">
+                                    <i class="fas fa-chevron-right"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right Sidebar -->
+                    <div class="space-y-6">
+                        <!-- Stock Alerts -->
+                        <div class="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
+                            <div class="px-6 py-4 border-b dark:border-gray-700">
+                                <h2 class="font-semibold text-lg flex items-center">
+                                    <i class="fas fa-exclamation-triangle text-yellow-500 mr-2"></i>
+                                    Alertas de Stock
+                                </h2>
+                            </div>
+                            <div class="p-4 space-y-4" id="alerts-container">
+                                <!-- Alerts will be inserted here by JavaScript -->
+                            </div>
+                            <div class="px-6 py-4 border-t dark:border-gray-700 text-center">
+                                <a href="#" class="text-primary-600 dark:text-primary-400 text-sm font-medium">Ver todas
+                                    las alertas</a>
+                            </div>
+                        </div>
+
+                        <!-- Stock by Category -->
+                        <div class="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
+                            <div class="px-6 py-4 border-b dark:border-gray-700">
+                                <h2 class="font-semibold text-lg flex items-center">
+                                    <i class="fas fa-chart-pie text-primary-600 dark:text-primary-400 mr-2"></i>
+                                    Stock por Categoría
+                                </h2>
+                            </div>
+                            <div class="p-4 space-y-4">
+                                <div>
+                                    <div class="flex justify-between text-sm mb-1">
+                                        <span>Electrónicos</span>
+                                        <span>42% (315)</span>
+                                    </div>
+                                    <div class="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2.5">
+                                        <div class="bg-blue-600 h-2.5 rounded-full" style="width: 42%"></div>
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="flex justify-between text-sm mb-1">
+                                        <span>Ropa</span>
+                                        <span>28% (210)</span>
+                                    </div>
+                                    <div class="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2.5">
+                                        <div class="bg-green-600 h-2.5 rounded-full" style="width: 28%"></div>
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="flex justify-between text-sm mb-1">
+                                        <span>Alimentos</span>
+                                        <span>15% (112)</span>
+                                    </div>
+                                    <div class="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2.5">
+                                        <div class="bg-yellow-600 h-2.5 rounded-full" style="width: 15%"></div>
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="flex justify-between text-sm mb-1">
+                                        <span>Muebles</span>
+                                        <span>8% (60)</span>
+                                    </div>
+                                    <div class="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2.5">
+                                        <div class="bg-red-600 h-2.5 rounded-full" style="width: 8%"></div>
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="flex justify-between text-sm mb-1">
+                                        <span>Otros</span>
+                                        <span>7% (52)</span>
+                                    </div>
+                                    <div class="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2.5">
+                                        <div class="bg-purple-600 h-2.5 rounded-full" style="width: 7%"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Recent Activity -->
+                <div class="mt-6 bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
+                    <div class="px-6 py-4 border-b dark:border-gray-700">
+                        <h2 class="font-semibold text-lg flex items-center">
+                            <i class="fas fa-history text-primary-600 dark:text-primary-400 mr-2"></i>
+                            Actividad Reciente
+                        </h2>
+                    </div>
+                    <div class="divide-y divide-gray-200 dark:divide-gray-700">
+                        <div class="p-4 flex items-start">
+                            <div
+                                class="flex-shrink-0 bg-green-100 dark:bg-gray-700 rounded-full p-2 text-green-600 dark:text-green-400">
+                                <i class="fas fa-plus"></i>
+                            </div>
+                            <div class="ml-3 flex-1">
+                                <p class="text-sm font-medium">Nuevo producto agregado</p>
+                                <p class="text-sm text-gray-500 dark:text-gray-400">Laptop HP EliteBook fue agregado al
+                                    inventario</p>
+                                <p class="text-xs text-gray-400 dark:text-gray-500 mt-1">Hace 5 minutos</p>
+                            </div>
+                        </div>
+                        <div class="p-4 flex items-start">
+                            <div
+                                class="flex-shrink-0 bg-yellow-100 dark:bg-gray-700 rounded-full p-2 text-yellow-600 dark:text-yellow-400">
+                                <i class="fas fa-exclamation-triangle"></i>
+                            </div>
+                            <div class="ml-3 flex-1">
+                                <p class="text-sm font-medium">Alerta de stock bajo</p>
+                                <p class="text-sm text-gray-500 dark:text-gray-400">Smartphone Samsung S23 está por
+                                    debajo del nivel mínimo</p>
+                                <p class="text-xs text-gray-400 dark:text-gray-500 mt-1">Hace 1 hora</p>
+                            </div>
+                        </div>
+                        <div class="p-4 flex items-start">
+                            <div
+                                class="flex-shrink-0 bg-blue-100 dark:bg-gray-700 rounded-full p-2 text-blue-600 dark:text-blue-400">
+                                <i class="fas fa-truck"></i>
+                            </div>
+                            <div class="ml-3 flex-1">
+                                <p class="text-sm font-medium">Pedido recibido</p>
+                                <p class="text-sm text-gray-500 dark:text-gray-400">Se recibieron 50 unidades de
+                                    Camiseta Algodón</p>
+                                <p class="text-xs text-gray-400 dark:text-gray-500 mt-1">Hace 3 horas</p>
+                            </div>
+                        </div>
+                        <div class="p-4 flex items-start">
+                            <div
+                                class="flex-shrink-0 bg-red-100 dark:bg-gray-700 rounded-full p-2 text-red-600 dark:text-red-400">
+                                <i class="fas fa-minus"></i>
+                            </div>
+                            <div class="ml-3 flex-1">
+                                <p class="text-sm font-medium">Producto eliminado</p>
+                                <p class="text-sm text-gray-500 dark:text-gray-400">Monitor 24" fue eliminado del
+                                    inventario</p>
+                                <p class="text-xs text-gray-400 dark:text-gray-500 mt-1">Ayer, 4:30 PM</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="px-6 py-4 border-t dark:border-gray-700 text-center">
+                        <a href="#" class="text-primary-600 dark:text-primary-400 text-sm font-medium">Ver toda la
+                            actividad</a>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Add Product Modal -->
+    <div id="add-product-modal"
+        class="hs-overlay hidden size-full fixed top-0 start-0 z-[80] overflow-x-hidden overflow-y-auto">
+        <div
+            class="hs-overlay-open:mt-7 hs-overlay-open:opacity-100 hs-overlay-open:duration-500 mt-0 opacity-0 ease-out transition-all sm:max-w-lg sm:w-full m-3 sm:mx-auto">
+            <div class="relative flex flex-col bg-white dark:bg-gray-800 border dark:border-gray-700 rounded-lg shadow">
+                <div class="flex justify-between items-center p-4 border-b dark:border-gray-700">
+                    <h3 class="font-bold text-gray-800 dark:text-white">Agregar Nuevo Producto</h3>
+                    <button type="button"
+                        class="flex justify-center items-center size-7 text-sm font-semibold rounded-full border border-transparent text-gray-800 hover:bg-gray-100 disabled:opacity-50 disabled:pointer-events-none dark:text-white dark:hover:bg-gray-700"
+                        data-hs-overlay="#add-product-modal">
+                        <span class="sr-only">Close</span>
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                <div class="p-4 overflow-y-auto">
+                    <form>
+                        <div class="grid grid-cols-1 gap-4">
+                            <div>
+                                <label for="product-name" class="block text-sm font-medium mb-2 dark:text-white">Nombre
+                                    del Producto</label>
+                                <input type="text" id="product-name"
+                                    class="py-2 px-3 block w-full border dark:border-gray-700 rounded-lg text-sm focus:border-primary-500 focus:ring-primary-500 disabled:opacity-50 disabled:pointer-events-none dark:bg-gray-700 dark:text-white"
+                                    required>
+                            </div>
+                            <div>
+                                <label for="product-category"
+                                    class="block text-sm font-medium mb-2 dark:text-white">Categoría</label>
+                                <select id="product-category"
+                                    class="py-2 px-3 block w-full border dark:border-gray-700 rounded-lg text-sm focus:border-primary-500 focus:ring-primary-500 disabled:opacity-50 disabled:pointer-events-none dark:bg-gray-700 dark:text-white"
+                                    required>
+                                    <option value="">Seleccionar categoría</option>
+                                    <option value="electronics">Electrónicos</option>
+                                    <option value="clothing">Ropa</option>
+                                    <option value="furniture">Muebles</option>
+                                    <option value="food">Alimentos</option>
+                                    <option value="other">Otros</option>
+                                </select>
+                            </div>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label for="product-stock"
+                                        class="block text-sm font-medium mb-2 dark:text-white">Stock Actual</label>
+                                    <input type="number" id="product-stock"
+                                        class="py-2 px-3 block w-full border dark:border-gray-700 rounded-lg text-sm focus:border-primary-500 focus:ring-primary-500 disabled:opacity-50 disabled:pointer-events-none dark:bg-gray-700 dark:text-white"
+                                        required>
+                                </div>
+                                <div>
+                                    <label for="product-min-stock"
+                                        class="block text-sm font-medium mb-2 dark:text-white">Stock Mínimo</label>
+                                    <input type="number" id="product-min-stock"
+                                        class="py-2 px-3 block w-full border dark:border-gray-700 rounded-lg text-sm focus:border-primary-500 focus:ring-primary-500 disabled:opacity-50 disabled:pointer-events-none dark:bg-gray-700 dark:text-white"
+                                        required>
+                                </div>
+                            </div>
+                            <div>
+                                <label for="product-price" class="block text-sm font-medium mb-2 dark:text-white">Precio
+                                    Unitario</label>
+                                <div class="relative">
+                                    <div
+                                        class="absolute inset-y-0 start-0 flex items-center pointer-events-none z-20 ps-3">
+                                        <span class="text-gray-500">$</span>
+                                    </div>
+                                    <input type="number" step="0.01" id="product-price"
+                                        class="py-2 px-3 ps-7 block w-full border dark:border-gray-700 rounded-lg text-sm focus:border-primary-500 focus:ring-primary-500 disabled:opacity-50 disabled:pointer-events-none dark:bg-gray-700 dark:text-white"
+                                        required>
+                                </div>
+                            </div>
+                            <div>
+                                <label for="product-description"
+                                    class="block text-sm font-medium mb-2 dark:text-white">Descripción</label>
+                                <textarea id="product-description" rows="3"
+                                    class="py-2 px-3 block w-full border dark:border-gray-700 rounded-lg text-sm focus:border-primary-500 focus:ring-primary-500 disabled:opacity-50 disabled:pointer-events-none dark:bg-gray-700 dark:text-white"></textarea>
+                            </div>
+                            <div>
+                                <label for="product-image" class="block text-sm font-medium mb-2 dark:text-white">Imagen
+                                    del Producto</label>
+                                <div class="flex items-center justify-center w-full">
+                                    <label for="product-image"
+                                        class="flex flex-col items-center justify-center w-full h-32 border-2 border-gray-300 border-dashed rounded-lg cursor-pointer bg-gray-50 dark:hover:bg-gray-600 dark:bg-gray-700 hover:bg-gray-100 dark:border-gray-600">
+                                        <div class="flex flex-col items-center justify-center pt-5 pb-6">
+                                            <i class="fas fa-cloud-upload-alt text-gray-400 mb-2 text-xl"></i>
+                                            <p class="mb-2 text-sm text-gray-500 dark:text-gray-400"><span
+                                                    class="font-semibold">Click para subir</span> o arrastrar y soltar
+                                            </p>
+                                            <p class="text-xs text-gray-500 dark:text-gray-400">PNG, JPG (MAX. 5MB)</p>
+                                        </div>
+                                        <input id="product-image" type="file" class="hidden" accept="image/*">
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="flex justify-end items-center gap-x-2 p-4 border-t dark:border-gray-700">
+                    <button type="button"
+                        class="py-2 px-3 inline-flex items-center gap-x-2 text-sm font-medium rounded-lg border border-gray-200 bg-white text-gray-800 shadow-sm hover:bg-gray-50 disabled:opacity-50 disabled:pointer-events-none dark:bg-gray-800 dark:border-gray-700 dark:text-white dark:hover:bg-gray-700"
+                        data-hs-overlay="#add-product-modal">
+                        Cancelar
+                    </button>
+                    <button type="button"
+                        class="py-2 px-3 inline-flex items-center gap-x-2 text-sm font-semibold rounded-lg border border-transparent bg-primary-600 text-white hover:bg-primary-700 disabled:opacity-50 disabled:pointer-events-none">
+                        Guardar Producto
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Product Detail Modal -->
+    <div id="product-detail-modal"
+        class="hs-overlay hidden size-full fixed top-0 start-0 z-[80] overflow-x-hidden overflow-y-auto">
+        <div
+            class="hs-overlay-open:mt-7 hs-overlay-open:opacity-100 hs-overlay-open:duration-500 mt-0 opacity-0 ease-out transition-all sm:max-w-lg sm:w-full m-3 sm:mx-auto">
+            <div class="relative flex flex-col bg-white dark:bg-gray-800 border dark:border-gray-700 rounded-lg shadow">
+                <div class="flex justify-between items-center p-4 border-b dark:border-gray-700">
+                    <h3 class="font-bold text-gray-800 dark:text-white">Detalles del Producto</h3>
+                    <button type="button"
+                        class="flex justify-center items-center size-7 text-sm font-semibold rounded-full border border-transparent text-gray-800 hover:bg-gray-100 disabled:opacity-50 disabled:pointer-events-none dark:text-white dark:hover:bg-gray-700"
+                        data-hs-overlay="#product-detail-modal">
+                        <span class="sr-only">Close</span>
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                <div class="p-4 overflow-y-auto">
+                    <div class="flex flex-col items-center mb-4">
+                        <div
+                            class="w-32 h-32 bg-gray-200 dark:bg-gray-700 rounded-lg mb-4 flex items-center justify-center">
+                            <i class="fas fa-box text-4xl text-gray-400"></i>
+                        </div>
+                        <h4 class="text-xl font-semibold text-center" id="detail-product-name">Laptop HP EliteBook</h4>
+                        <p class="text-gray-500 dark:text-gray-400 text-sm" id="detail-product-category">Electrónicos
+                        </p>
+                    </div>
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">Stock
+                                Actual</label>
+                            <p class="text-sm" id="detail-product-stock">15 unidades</p>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">Stock
+                                Mínimo</label>
+                            <p class="text-sm" id="detail-product-min-stock">5 unidades</p>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">Precio
+                                Unitario</label>
+                            <p class="text-sm" id="detail-product-price">$1,200.00</p>
+                        </div>
+                        <div>
+                            <label
+                                class="block text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">Estado</label>
+                            <span
+                                class="inline-flex items-center gap-x-1.5 py-1 px-2 rounded-full text-xs font-medium bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200"
+                                id="detail-product-status">
+                                <span class="size-1.5 inline-block rounded-full bg-green-800 dark:bg-green-200"></span>
+                                Disponible
+                            </span>
+                        </div>
+                        <div>
+                            <label
+                                class="block text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">Descripción</label>
+                            <p class="text-sm text-gray-800 dark:text-gray-200" id="detail-product-description">Laptop
+                                empresarial con procesador Intel Core i7, 16GB RAM, 512GB SSD, pantalla Full HD de 14".
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex justify-end items-center gap-x-2 p-4 border-t dark:border-gray-700">
+                    <button type="button"
+                        class="py-2 px-3 inline-flex items-center gap-x-2 text-sm font-medium rounded-lg border border-gray-200 bg-white text-gray-800 shadow-sm hover:bg-gray-50 disabled:opacity-50 disabled:pointer-events-none dark:bg-gray-800 dark:border-gray-700 dark:text-white dark:hover:bg-gray-700"
+                        data-hs-overlay="#product-detail-modal">
+                        Cerrar
+                    </button>
+                    <button type="button"
+                        class="py-2 px-3 inline-flex items-center gap-x-2 text-sm font-semibold rounded-lg border border-transparent bg-primary-600 text-white hover:bg-primary-700 disabled:opacity-50 disabled:pointer-events-none">
+                        <i class="fas fa-edit mr-1"></i> Editar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Theme toggle
+        document.getElementById('theme-toggle').addEventListener('click', function () {
+            document.documentElement.classList.toggle('dark');
+            localStorage.setItem('color-theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light');
+        });
+
+        // Check for saved theme preference
+        if (localStorage.getItem('color-theme') === 'dark' || (!localStorage.getItem('color-theme') && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.add('dark');
+        } else {
+            document.documentElement.classList.remove('dark');
+        }
+
+        // Sample product data
+        const products = [
+            {
+                id: 1,
+                name: 'Laptop HP EliteBook',
+                category: 'Electrónicos',
+                stock: 15,
+                minStock: 5,
+                price: 1200,
+                description: 'Laptop empresarial con procesador Intel Core i7, 16GB RAM, 512GB SSD, pantalla Full HD de 14".',
+                status: 'ok'
+            },
+            {
+                id: 2,
+                name: 'Smartphone Samsung S23',
+                category: 'Electrónicos',
+                stock: 8,
+                minStock: 10,
+                price: 899,
+                description: 'Smartphone con pantalla AMOLED de 6.1", 128GB almacenamiento, cámara triple de 50MP.',
+                status: 'low'
+            },
+            {
+                id: 3,
+                name: 'Camiseta Algodón',
+                category: 'Ropa',
+                stock: 45,
+                minStock: 20,
+                price: 25,
+                description: 'Camiseta 100% algodón, disponible en varios colores y tallas.',
+                status: 'ok'
+            },
+            {
+                id: 4,
+                name: 'Silla de Oficina',
+                category: 'Muebles',
+                stock: 3,
+                minStock: 5,
+                price: 199,
+                description: 'Silla ergonómica para oficina con soporte lumbar y reposabrazos ajustables.',
+                status: 'low'
+            },
+            {
+                id: 5,
+                name: 'Arroz 5kg',
+                category: 'Alimentos',
+                stock: 32,
+                minStock: 15,
+                price: 12,
+                description: 'Arroz blanco de grano largo, paquete de 5 kilogramos.',
+                status: 'ok'
+            }
+        ];
+
+        // Sample alert data
+        const alerts = [
+            { id: 1, product: 'Smartphone Samsung S23', message: 'Stock por debajo del mínimo', level: 'high', timestamp: '2023-06-15T10:30:00' },
+            { id: 2, product: 'Silla de Oficina', message: 'Stock crítico', level: 'high', timestamp: '2023-06-15T09:15:00' },
+            { id: 3, product: 'Café Molido 500g', message: 'Stock por debajo del mínimo', level: 'medium', timestamp: '2023-06-14T16:45:00' },
+            { id: 4, product: 'Monitor 24"', message: 'Quedan pocas unidades', level: 'medium', timestamp: '2023-06-14T14:20:00' },
+            { id: 5, product: 'Impresora Laser', message: 'Stock por debajo del mínimo', level: 'high', timestamp: '2023-06-13T11:10:00' }
+        ];
+
+        // Render product table
+        function renderProducts() {
+            const tableBody = document.getElementById('product-table-body');
+            tableBody.innerHTML = '';
+
+            products.forEach(product => {
+                const row = document.createElement('tr');
+                row.className = 'hover:bg-gray-50 dark:hover:bg-gray-700';
+
+                // Determine status color and text
+                let statusClass, statusText;
+                if (product.status === 'low') {
+                    statusClass = 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200';
+                    statusText = 'Bajo Stock';
+                } else {
+                    statusClass = 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200';
+                    statusText = 'Disponible';
+                }
+
+                row.innerHTML = `
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-800 dark:text-gray-200">
+                        <a href="#" class="hover:text-primary-600 dark:hover:text-primary-400 view-product" data-id="${product.id}">${product.name}</a>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">${product.category}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">${product.stock}</td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <span class="px-2 py-1 text-xs font-medium rounded-full ${statusClass}">${statusText}</span>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                        <button class="text-primary-600 hover:text-primary-900 dark:text-primary-400 dark:hover:text-primary-300 mr-3 edit-product" data-id="${product.id}">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button class="text-red-600 hover:text-red-900 dark:text-red-400 dark:hover:text-red-300 delete-product" data-id="${product.id}">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </td>
+                `;
+                tableBody.appendChild(row);
+            });
+
+            // Add event listeners to view buttons
+            document.querySelectorAll('.view-product').forEach(button => {
+                button.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    const productId = parseInt(this.getAttribute('data-id'));
+                    viewProduct(productId);
+                });
+            });
+
+            // Add event listeners to edit buttons
+            document.querySelectorAll('.edit-product').forEach(button => {
+                button.addEventListener('click', function () {
+                    const productId = parseInt(this.getAttribute('data-id'));
+                    editProduct(productId);
+                });
+            });
+
+            // Add event listeners to delete buttons
+            document.querySelectorAll('.delete-product').forEach(button => {
+                button.addEventListener('click', function () {
+                    const productId = parseInt(this.getAttribute('data-id'));
+                    deleteProduct(productId);
+                });
+            });
+        }
+
+        // View product details
+        function viewProduct(productId) {
+            const product = products.find(p => p.id === productId);
+            if (!product) return;
+
+            // Fill the detail modal with product data
+            document.getElementById('detail-product-name').textContent = product.name;
+            document.getElementById('detail-product-category').textContent = product.category;
+            document.getElementById('detail-product-stock').textContent = `${product.stock} unidades`;
+            document.getElementById('detail-product-min-stock').textContent = `${product.minStock} unidades`;
+            document.getElementById('detail-product-price').textContent = `$${product.price.toFixed(2)}`;
+            document.getElementById('detail-product-description').textContent = product.description || 'No hay descripción disponible';
+
+            // Set status
+            const statusElement = document.getElementById('detail-product-status');
+            if (product.status === 'low') {
+                statusElement.className = 'inline-flex items-center gap-x-1.5 py-1 px-2 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200';
+                statusElement.innerHTML = '<span class="size-1.5 inline-block rounded-full bg-yellow-800 dark:bg-yellow-200"></span> Bajo Stock';
+            } else {
+                statusElement.className = 'inline-flex items-center gap-x-1.5 py-1 px-2 rounded-full text-xs font-medium bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200';
+                statusElement.innerHTML = '<span class="size-1.5 inline-block rounded-full bg-green-800 dark:bg-green-200"></span> Disponible';
+            }
+
+            // Open the modal
+            window.HSOverlay.open('#product-detail-modal');
+        }
+
+        // Render alerts
+        function renderAlerts() {
+            const alertsContainer = document.getElementById('alerts-container');
+            alertsContainer.innerHTML = '';
+
+            alerts.forEach(alert => {
+                const alertDiv = document.createElement('div');
+                alertDiv.className = `p-4 rounded-lg fade-in ${alert.level === 'high' ? 'bg-red-50 dark:bg-red-900/30' : 'bg-yellow-50 dark:bg-yellow-900/30'}`;
+
+                const timeAgo = formatTimeAgo(new Date(alert.timestamp));
+
+                alertDiv.innerHTML = `
+                    <div class="flex">
+                        <div class="flex-shrink-0">
+                            <i class="fas ${alert.level === 'high' ? 'fa-exclamation-triangle text-red-600 dark:text-red-400' : 'fa-exclamation-circle text-yellow-600 dark:text-yellow-400'}"></i>
+                        </div>
+                        <div class="ml-3">
+                            <h3 class="text-sm font-medium ${alert.level === 'high' ? 'text-red-800 dark:text-red-200' : 'text-yellow-800 dark:text-yellow-200'}">
+                                ${alert.product}
+                            </h3>
+                            <div class="mt-1 text-sm ${alert.level === 'high' ? 'text-red-700 dark:text-red-300' : 'text-yellow-700 dark:text-yellow-300'}">
+                                ${alert.message}
+                            </div>
+                            <div class="mt-2 flex justify-between text-xs ${alert.level === 'high' ? 'text-red-600 dark:text-red-400' : 'text-yellow-600 dark:text-yellow-400'}">
+                                <span>${timeAgo}</span>
+                                <a href="#" class="font-medium underline hover:text-red-500 dark:hover:text-red-300 dismiss-alert" data-id="${alert.id}">
+                                    Descartar
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                alertsContainer.appendChild(alertDiv);
+            });
+
+            // Add event listeners to dismiss buttons
+            document.querySelectorAll('.dismiss-alert').forEach(button => {
+                button.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    const alertId = parseInt(this.getAttribute('data-id'));
+                    dismissAlert(alertId);
+                });
+            });
+        }
+
+        // Format time ago
+        function formatTimeAgo(date) {
+            const now = new Date();
+            const diffInSeconds = Math.floor((now - date) / 1000);
+
+            if (diffInSeconds < 60) {
+                return 'Hace unos segundos';
+            } else if (diffInSeconds < 3600) {
+                const minutes = Math.floor(diffInSeconds / 60);
+                return `Hace ${minutes} minuto${minutes !== 1 ? 's' : ''}`;
+            } else if (diffInSeconds < 86400) {
+                const hours = Math.floor(diffInSeconds / 3600);
+                return `Hace ${hours} hora${hours !== 1 ? 's' : ''}`;
+            } else {
+                const days = Math.floor(diffInSeconds / 86400);
+                return `Hace ${days} día${days !== 1 ? 's' : ''}`;
+            }
+        }
+
+        // Edit product function
+        function editProduct(productId) {
+            const product = products.find(p => p.id === productId);
+            if (!product) return;
+
+            // Fill the modal with product data
+            document.getElementById('product-name').value = product.name;
+            document.getElementById('product-category').value = product.category.toLowerCase();
+            document.getElementById('product-stock').value = product.stock;
+            document.getElementById('product-min-stock').value = product.minStock;
+            document.getElementById('product-price').value = product.price;
+            document.getElementById('product-description').value = product.description || '';
+
+            // Change modal title and button text
+            document.querySelector('#add-product-modal h3').textContent = 'Editar Producto';
+            document.querySelector('#add-product-modal button[type="button"]:last-child').textContent = 'Actualizar Producto';
+
+            // Store the product ID in the modal for reference
+            document.getElementById('add-product-modal').setAttribute('data-product-id', productId);
+
+            // Open the modal
+            window.HSOverlay.open('#add-product-modal');
+        }
+
+        // Delete product function
+        function deleteProduct(productId) {
+            if (confirm('¿Estás seguro de que deseas eliminar este producto?')) {
+                const index = products.findIndex(p => p.id === productId);
+                if (index !== -1) {
+                    products.splice(index, 1);
+                    renderProducts();
+                    renderAlerts();
+                    showNotification('Producto eliminado correctamente', 'success');
+                }
+            }
+        }
+
+        // Dismiss alert function
+        function dismissAlert(alertId) {
+            const index = alerts.findIndex(a => a.id === alertId);
+            if (index !== -1) {
+                alerts.splice(index, 1);
+                renderAlerts();
+                showNotification('Alerta descartada', 'info');
+            }
+        }
+
+        // Show notification
+        function showNotification(message, type) {
+            const notification = document.createElement('div');
+            notification.className = `fixed top-4 right-4 z-50 p-4 rounded-lg shadow-lg text-white fade-in ${type === 'success' ? 'bg-green-500' : type === 'error' ? 'bg-red-500' : 'bg-blue-500'}`;
+            notification.innerHTML = `
+                <div class="flex items-center">
+                    <i class="fas ${type === 'success' ? 'fa-check-circle' : type === 'error' ? 'fa-times-circle' : 'fa-info-circle'} mr-2"></i>
+                    <span>${message}</span>
+                </div>
+            `;
+            document.body.appendChild(notification);
+
+            // Remove notification after 3 seconds
+            setTimeout(() => {
+                notification.classList.add('opacity-0', 'transition-opacity', 'duration-300');
+                setTimeout(() => {
+                    notification.remove();
+                }, 300);
+            }, 3000);
+        }
+
+        // Save product form submission
+        document.querySelector('#add-product-modal button[type="button"]:last-child').addEventListener('click', function () {
+            const form = document.querySelector('#add-product-modal form');
+            const productId = document.getElementById('add-product-modal').getAttribute('data-product-id');
+
+            // Validate form
+            if (!form.checkValidity()) {
+                form.reportValidity();
+                return;
+            }
+
+            const productData = {
+                name: document.getElementById('product-name').value,
+                category: document.getElementById('product-category').value,
+                stock: parseInt(document.getElementById('product-stock').value),
+                minStock: parseInt(document.getElementById('product-min-stock').value),
+                price: parseFloat(document.getElementById('product-price').value),
+                description: document.getElementById('product-description').value,
+                status: parseInt(document.getElementById('product-stock').value) <= parseInt(document.getElementById('product-min-stock').value) ? 'low' : 'ok'
+            };
+
+            if (productId) {
+                // Update existing product
+                const index = products.findIndex(p => p.id === parseInt(productId));
+                if (index !== -1) {
+                    products[index] = { ...products[index], ...productData };
+                    showNotification('Producto actualizado correctamente', 'success');
+                }
+            } else {
+                // Add new product
+                const newId = products.length > 0 ? Math.max(...products.map(p => p.id)) + 1 : 1;
+                products.push({ id: newId, ...productData });
+
+                // Add alert if stock is low
+                if (productData.status === 'low') {
+                    alerts.unshift({
+                        id: alerts.length > 0 ? Math.max(...alerts.map(a => a.id)) + 1 : 1,
+                        product: productData.name,
+                        message: 'Stock por debajo del mínimo',
+                        level: 'high',
+                        timestamp: new Date().toISOString()
+                    });
+                }
+
+                showNotification('Producto agregado correctamente', 'success');
+            }
+
+            // Close modal and refresh data
+            window.HSOverlay.close('#add-product-modal');
+            renderProducts();
+            renderAlerts();
+        });
+
+        // Initialize the page
+        document.addEventListener('DOMContentLoaded', function () {
+            renderProducts();
+            renderAlerts();
+
+            // Prevent default behavior for all anchor tags
+            document.querySelectorAll('a').forEach(anchor => {
+                anchor.addEventListener('click', function (e) {
+                    e.preventDefault();
+                });
+            });
+        });
+    </script>
+</body>
+
+</html>
